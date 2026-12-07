@@ -1,0 +1,31 @@
+{
+  "CON-CON000865": {
+    "price": 2249,
+    "shop": "Shop and Ship",
+    "url": "https://shopandship.co.za/products/marshall-major-v-bluetooth-wireless-on-ear-headphones-with-wireless-charging-black",
+    "checked": "2026-12-07",
+    "note": "Technomobi lists it at R2 499"
+  },
+  "CST-G2": {
+    "price": 9916.95,
+    "shop": "Sustainable.co.za",
+    "url": "https://sustainable.co.za/products/megarevo-5kw-48v-hybrid-inverter",
+    "checked": "2026-12-07",
+    "note": "Comparison is for the 5kW model. Confirm the other shop's unit is the same G2 version"
+  },
+  "BSH-WAN282X1ZA": {
+    "price": 7999,
+    "shop": "PriceCheck (3 shops)",
+    "url": "https://www.pricecheck.co.za/offers/242932848/Bosch+8KG+Front+Loader+Washing+Machine+Silver+WAN282X1ZA",
+    "checked": "2026-12-07",
+    "note": "Check delivery to your area first. An older listing of this machine was Gauteng only"
+  },
+  "ASB-KINGSTON-M.2NVME-SNV3S/500G": {
+    "price": 1164,
+    "shop": "Bob Shop",
+    "url": "https://www.bobshop.co.za/kingston-technology-500g-nv3-m-2-2280-nvme-internal-ssd/p/642524862",
+    "checked": "2026-12-07",
+    "note": "Prices elsewhere vary a lot: Takealot lists it at R2 909. Check the Bob Shop listing is still available",
+    "grade": "d"
+  }
+}

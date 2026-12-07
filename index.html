@@ -146,7 +146,7 @@
         <tr><td>C</td><td>Fair: about the same as elsewhere, or it has come back several times and was never cheaper.</td></tr>
         <tr><td>D</td><td>Doubtful: it was cheaper here on an earlier day, or the "was" price looks inflated.</td></tr>
         <tr><td>E</td><td>Skip it: other shops sell it for less.</td></tr>
-        <tr><td>?</td><td>Can't tell yet: no other-shop price, and the tracker has not seen this product before.</td></tr>
+        <tr><td>?</td><td>Can't verify: no other shop's price to compare against. Most house brands land here, and their "was" prices prove nothing.</td></tr>
       </table>
       <p>Without a price from another shop, a deal can't score higher than B.</p>
     </details>
@@ -170,7 +170,7 @@ const niceDate = s => toDate(s).toLocaleDateString('en-ZA', { day: 'numeric', mo
 const shortLabel = s => s.replace(/\s*\(R[\d\s,.]+\)\s*$/, '');
 
 const GRADES = {
-  a: 'Real bargain', b: 'Good price', c: 'Fair', d: 'Doubtful', e: 'Skip it', u: "Can't tell yet"
+  a: 'Real bargain', b: 'Good price', c: 'Fair', d: 'Doubtful', e: 'Skip it', u: "Can't verify"
 };
 // Unknowns sort between the fair and the doubtful.
 const ORDER = { a: 6, b: 5, c: 4, u: 3, d: 2, e: 1 };
@@ -199,6 +199,9 @@ function rate(d, today) {
     if (diff >= 0.03) why.push(`${pct}% cheaper than ${m.shop} (${rand(m.price)})`);
     else if (diff >= -0.03) why.push(`About the same as ${m.shop} (${rand(m.price)})`);
     else why.push(`${m.shop} has it for ${rand(m.price)}, which is ${pct}% less`);
+    if (m.note) why.push(m.note);
+  } else {
+    why.push('No price from another shop to compare against');
   }
 
   // What this product cost on earlier days it was on sale here.
@@ -237,12 +240,14 @@ function rate(d, today) {
     why.push(`Claims ${d.saving}% off, and a "was" price that high is probably inflated`);
   }
 
-  if (score == null) return { grade: 'u', score: null, why };
+  const forced = m && /^[a-e]$/.test(m.grade || '') ? m.grade : null;
+  if (score == null && !forced) return { grade: 'u', score: null, why };
+  if (score == null) score = 5;
 
   // Without a price from another shop, nothing earns an A.
   if (!m) score = Math.min(score, 8);
   score = Math.max(0, Math.min(10, score));
-  const grade = score >= 8.5 ? 'a' : score >= 7 ? 'b' : score >= 5 ? 'c' : score >= 3.5 ? 'd' : 'e';
+  const grade = forced || (score >= 8.5 ? 'a' : score >= 7 ? 'b' : score >= 5 ? 'c' : score >= 3.5 ? 'd' : 'e');
   return { grade, score, why };
 }
 
@@ -302,6 +307,7 @@ function dealRow(d) {
     } else {
       mk.appendChild(document.createTextNode(d.m.shop));
     }
+    if (d.m.checked) mk.appendChild(document.createTextNode(`, checked ${niceDate(d.m.checked)}`));
     body.appendChild(mk);
   }
 
@@ -407,7 +413,7 @@ async function start() {
 
   const hasMarket = data.deals.some(d => d.m);
   $('howIntro').textContent = hasMarket
-    ? 'Each deal is compared with the cheapest price found at other shops, where a match exists, and with what it cost on earlier days it was on sale here.'
+    ? 'Brand-name deals are checked against the cheapest price found at other South African shops. Deals are also compared with what they cost on earlier days they were on sale here.'
     : 'The deals change every day, so the tracker can only compare a product with its own past once it comes back on sale. Prices from other shops are not included yet, so most deals can\'t be rated.';
 
   buildTally();

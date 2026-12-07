@@ -106,11 +106,35 @@ var history = File.Exists(historyPath)
 
 foreach (var deal in deals)
 {
-    deal.H = Track($"{deal.Sku}::", deal.Price);
+    var sku = BaseSku(deal.Sku);
+    deal.H = Track($"{sku}::", deal.Price);
     foreach (var option in deal.Options)
     {
-        option.H = Track($"{deal.Sku}::{StripPrice(option.Label)}", option.Price);
+        option.H = Track($"{sku}::{StripPrice(option.Label)}", option.Price);
     }
+}
+
+// ---- prices found at other shops ------------------------------------------
+// data/market.json is filled in by hand or by a separate price check. Each
+// entry is keyed by product code and is ignored once it is 30 days old.
+
+var marketPath = Path.Combine(dataDir, "market.json");
+if (File.Exists(marketPath))
+{
+    var market = JsonSerializer.Deserialize<Dictionary<string, Market>>(File.ReadAllText(marketPath), jsonOptions)
+                 ?? new Dictionary<string, Market>();
+    var cutoff = DateTime.Parse(today, CultureInfo.InvariantCulture).AddDays(-30).ToString("yyyy-MM-dd");
+    var matched = 0;
+    foreach (var deal in deals)
+    {
+        if (market.TryGetValue(BaseSku(deal.Sku), out var m) &&
+            string.CompareOrdinal(m.Checked, cutoff) >= 0)
+        {
+            deal.M = m;
+            matched++;
+        }
+    }
+    Console.WriteLine($"{matched} deals have a price from another shop.");
 }
 
 var trackingSince = history.Values.Select(h => h.First).DefaultIfEmpty(today).Min()!;
@@ -307,6 +331,10 @@ Hist Track(string key, decimal price)
     return h;
 }
 
+// "ANL-COMBO|3" -> "ANL-COMBO". The number after the bar is not part of the
+// product code, so it is dropped to keep one product under one key.
+static string BaseSku(string sku) => Regex.Replace(sku, @"\|\d+$", "");
+
 // "Option: 45L Cooler Box (R829)" -> "Option: 45L Cooler Box", so the history
 // key stays the same when the price in the label changes.
 static string StripPrice(string label) =>
@@ -379,6 +407,17 @@ class Deal
     public string Url { get; set; } = "";
     public List<Option> Options { get; set; } = new();
     public Hist? H { get; set; }
+    public Market? M { get; set; }
+}
+
+class Market
+{
+    public decimal Price { get; set; }          // cheapest price found at another shop
+    public string Shop { get; set; } = "";
+    public string? Url { get; set; }
+    public string Checked { get; set; } = "";   // the day it was checked, yyyy-MM-dd
+    public string? Note { get; set; }           // anything the buyer should know
+    public string? Grade { get; set; }          // optional: force a rating, a to e
 }
 
 class Option
