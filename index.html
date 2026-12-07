@@ -5,94 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Deal Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f5f4f0; --card: #ffffff; --ink: #1c1b19; --muted: #6d6a63; --line: #e3e0d8;
-    --good: #18794e; --good-bg: #e2f4ea; --warn: #9a5b00; --warn-bg: #fdefd3;
-    --flat: #55524c; --flat-bg: #eceae4; --accent: #1f5fbf;
+    --paper: #eef2f6; --sheet: #ffffff; --ink: #14213d; --soft: #5b667a; --rule: #d5dce6;
+    --a: #15803d; --b: #5d9c1b; --c: #c98a00; --d: #d9601a; --e: #c02b2b; --u: #7c8798;
+    --on-grade: #ffffff; --link: #1d4ed8;
+    --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #151514; --card: #1f1f1d; --ink: #f0eee9; --muted: #a09c93; --line: #33322f;
-      --good: #6fd3a0; --good-bg: #173426; --warn: #f0b860; --warn-bg: #3b2c10;
-      --flat: #c2beb5; --flat-bg: #2c2b28; --accent: #8ab4f8;
+      --paper: #0e1524; --sheet: #172135; --ink: #edf1f7; --soft: #9aa6ba; --rule: #2a3750;
+      --a: #22a155; --b: #74b52b; --c: #d79a12; --d: #e2702c; --e: #d84545; --u: #6b778c;
+      --link: #93b4ff;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 18px 16px 6px; max-width: 1200px; margin: 0 auto; }
-  h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-  #status { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
-  .controls { position: sticky; top: 0; z-index: 5; background: var(--bg);
-              border-bottom: 1px solid var(--line); }
-  .controls-inner { max-width: 1200px; margin: 0 auto; padding: 10px 16px;
-                    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 var(--body); }
+  a { color: var(--link); }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: 22px 0 14px; }
+  h1 { margin: 0; font: 800 44px/1 var(--display); letter-spacing: 0.01em; }
+  #status { margin: 6px 0 0; color: var(--soft); font-size: 14px; }
+
+  /* Grade tally: doubles as the rating filter */
+  .tally { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 16px; }
+  .tally button {
+    font: inherit; color: var(--on-grade); border: 0; border-radius: 6px; cursor: pointer;
+    padding: 8px 4px 7px; text-align: center; min-width: 0; opacity: 0.38; }
+  .tally button[aria-pressed="true"] { opacity: 1; }
+  .tally .letter { display: block; font: 800 30px/1 var(--display); }
+  .tally .n { display: block; font-size: 13px; font-weight: 500; }
+  .tally-note { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
+
+  .controls { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .controls .wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; padding-bottom: 10px; }
   input[type=search], select {
-    font: inherit; color: var(--ink); background: var(--card);
-    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px; }
-  input[type=search] { flex: 1 1 220px; min-width: 0; }
-  select { flex: 1 1 130px; min-width: 0; max-width: 100%; }
-  label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px;
-                color: var(--muted); min-height: 40px; }
-  main { max-width: 1200px; margin: 0 auto; padding: 14px 16px 40px; }
-  #count { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-          padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .card.sold { opacity: 0.6; }
-  .top { display: flex; gap: 12px; min-width: 0; }
-  .thumb { flex: 0 0 76px; width: 76px; height: 76px; border-radius: 8px; object-fit: cover;
-           background: var(--flat-bg); }
-  .info { min-width: 0; flex: 1; }
-  .brand { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .name { font-weight: 600; overflow-wrap: anywhere; }
+    font: inherit; font-size: 15px; color: var(--ink); background: var(--sheet);
+    border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; min-height: 42px; }
+  input[type=search] { flex: 1 1 100%; min-width: 0; }
+  select { flex: 1 1 130px; min-width: 0; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--soft); min-height: 42px; }
+  @media (min-width: 760px) { input[type=search] { flex: 2 1 260px; } select { flex: 1 1 150px; } }
+
+  main { padding: 14px 0 40px; }
+  #count { color: var(--soft); font-size: 14px; margin: 0 0 10px; }
+
+  .list { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .list { grid-template-columns: 1fr 1fr; } }
+
+  /* A deal: a coloured grade block on the left edge, details on the right */
+  .deal { display: grid; grid-template-columns: 92px 1fr; background: var(--sheet);
+          border-radius: 8px; overflow: hidden; min-width: 0; }
+  .deal.sold .body { opacity: 0.55; }
+  .grade { color: var(--on-grade); display: flex; flex-direction: column; align-items: center;
+           justify-content: center; padding: 12px 6px; text-align: center; }
+  .grade .letter { font: 800 68px/0.9 var(--display); }
+  .grade .word { font: 600 15px/1.1 var(--display); margin-top: 6px; letter-spacing: 0.02em; }
+  .g-a { background: var(--a); } .g-b { background: var(--b); } .g-c { background: var(--c); }
+  .g-d { background: var(--d); } .g-e { background: var(--e); } .g-u { background: var(--u); }
+
+  .body { padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .head { display: flex; gap: 12px; min-width: 0; }
+  .head .text { flex: 1; min-width: 0; }
+  .thumb { flex: 0 0 68px; width: 68px; height: 68px; border-radius: 6px; object-fit: cover; background: var(--paper); }
+  .brand { font-size: 13px; color: var(--soft); }
+  .name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .name a { color: inherit; text-decoration: none; }
   .name a:hover { text-decoration: underline; }
   .price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .now { font-size: 20px; font-weight: 700; }
-  .was { color: var(--muted); text-decoration: line-through; font-size: 13px; }
-  .off { color: var(--muted); font-size: 13px; }
-  .verdict { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px;
-             border-radius: 999px; align-self: flex-start; }
-  .verdict.good { color: var(--good); background: var(--good-bg); }
-  .verdict.warn { color: var(--warn); background: var(--warn-bg); }
-  .verdict.flat { color: var(--flat); background: var(--flat-bg); }
-  ul.reasons { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
-  ul.reasons li { overflow-wrap: anywhere; }
-  .options { border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
-  .opt { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+  .now { font: 700 30px/1 var(--display); }
+  .was { color: var(--soft); text-decoration: line-through; font-size: 14px; }
+  .off { color: var(--soft); font-size: 14px; }
+  .market { font-size: 14px; font-weight: 500; }
+  ul.why { margin: 0; padding-left: 18px; color: var(--soft); font-size: 14px; }
+  ul.why li { overflow-wrap: anywhere; }
+  .options { border-top: 1px solid var(--rule); padding-top: 6px; font-size: 14px; }
+  .opt { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; }
   .opt span:first-child { overflow-wrap: anywhere; min-width: 0; }
-  .opt .p { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .opt.sold { color: var(--muted); text-decoration: line-through; }
-  .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
-  .tag { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
-  .empty { padding: 40px 0; text-align: center; color: var(--muted); }
-  details.how { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-  details.how summary { cursor: pointer; color: var(--accent); }
-  footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: 12px; }
+  .opt .p { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .opt.sold { color: var(--soft); text-decoration: line-through; }
+  .meta { font-size: 13px; color: var(--soft); }
+  @media (max-width: 420px) {
+    .deal { grid-template-columns: 76px 1fr; }
+    .grade .letter { font-size: 56px; }
+    .grade .word { font-size: 13px; }
+    .thumb { flex-basis: 56px; width: 56px; height: 56px; }
+  }
+
+  .empty { padding: 40px 0; text-align: center; color: var(--soft); grid-column: 1 / -1; }
+  details.how { margin: 0 0 14px; font-size: 14px; color: var(--soft); max-width: 70ch; }
+  details.how summary { cursor: pointer; color: var(--link); }
+  details.how table { border-collapse: collapse; margin: 8px 0; }
+  details.how td { padding: 3px 10px 3px 0; vertical-align: top; }
+  details.how td:first-child { font: 800 20px/1 var(--display); color: var(--ink); }
+  footer { padding: 0 0 30px; color: var(--soft); font-size: 13px; max-width: 70ch; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>Deal Check</h1>
-  <p id="status">Loading today's deals…</p>
-</header>
+<div class="wrap">
+  <header>
+    <h1>Deal Check</h1>
+    <p id="status">Loading today's deals…</p>
+    <div class="tally" id="tally" role="group" aria-label="Filter by rating"></div>
+    <p class="tally-note" id="tallyNote"></p>
+  </header>
+</div>
 
 <div class="controls">
-  <div class="controls-inner">
+  <div class="wrap">
     <input type="search" id="q" placeholder="Search brand or product" aria-label="Search">
     <select id="section" aria-label="Section"><option value="">All sections</option></select>
     <select id="category" aria-label="Category"><option value="">All categories</option></select>
-    <select id="verdict" aria-label="Rating">
-      <option value="">All ratings</option>
-      <option value="good">Good signs</option>
-      <option value="flat">Too early to tell</option>
-      <option value="warn">Be careful</option>
-    </select>
     <select id="sort" aria-label="Sort">
-      <option value="rating">Best rated first</option>
+      <option value="rating">Best rating first</option>
       <option value="saving">Biggest claimed saving</option>
       <option value="low">Price: low to high</option>
       <option value="high">Price: high to low</option>
@@ -102,73 +136,119 @@
   </div>
 </div>
 
-<main>
-  <details class="how">
-    <summary>How the rating works</summary>
-    <p>The rating only uses what this tracker has seen itself. It does not compare against other shops.</p>
-    <ul>
-      <li><b>Good signs</b>: the price dropped since we last saw it, or it is the lowest in at least a week of tracking.</li>
-      <li><b>Be careful</b>: it was cheaper here before, it has been listed for weeks (so it is not a one-day deal),
-          or the claimed saving is so large that the "was" price is probably inflated.</li>
-      <li><b>Too early to tell</b>: not enough history yet. Ratings improve the longer the tracker runs.</li>
-    </ul>
-  </details>
-  <p id="count"></p>
-  <div class="grid" id="grid"></div>
-</main>
+<div class="wrap">
+  <main>
+    <details class="how">
+      <summary>How the rating works</summary>
+      <p id="howIntro"></p>
+      <table>
+        <tr><td>A</td><td>Real bargain: clearly cheaper than other shops.</td></tr>
+        <tr><td>B</td><td>Good price: cheaper than other shops, or the price here just dropped.</td></tr>
+        <tr><td>C</td><td>Fair: about the same as elsewhere, or the lowest we have tracked here.</td></tr>
+        <tr><td>D</td><td>Doubtful: it was cheaper here before, it has been listed for weeks, or the "was" price looks inflated.</td></tr>
+        <tr><td>E</td><td>Skip it: other shops sell it for less.</td></tr>
+        <tr><td>?</td><td>Can't tell yet: no other-shop price and not enough price history.</td></tr>
+      </table>
+      <p>Without a price from another shop, a deal can't score higher than B.</p>
+    </details>
+    <p id="count"></p>
+    <div class="list" id="list"></div>
+  </main>
 
-<footer>
-  Unofficial personal price tracker. Prices and images come from onedayonly.co.za and can be out of date;
-  always check the price on their site before buying.
-</footer>
+  <footer>
+    Unofficial personal price tracker. Prices and images come from onedayonly.co.za and can be out of date.
+    Check the price on their site before buying.
+  </footer>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
-const rand = n => 'R' + Number(n).toLocaleString('en-ZA', { maximumFractionDigits: 2 }).replace(/,/g, ' ');
+const rand = n => 'R' + Number(n).toLocaleString('en-ZA', { maximumFractionDigits: 2 }).replace(/[, ]/g, ' ');
 const dayMs = 86400000;
 const toDate = s => new Date(s + 'T00:00:00Z');
 const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / dayMs);
 const niceDate = s => toDate(s).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const shortLabel = s => s.replace(/\s*\(R[\d\s,.]+\)\s*$/, '');
 
+const GRADES = {
+  a: 'Real bargain', b: 'Good price', c: 'Fair', d: 'Doubtful', e: 'Skip it', u: "Can't tell yet"
+};
+// Unknowns sort between the fair and the doubtful.
+const ORDER = { a: 6, b: 5, c: 4, u: 3, d: 2, e: 1 };
+
 let data = null;
+let gradeFilter = '';
 
-// Turns a deal's history into a verdict plus plain-language reasons.
+// Works out a grade (A to E, or unknown) and the reasons behind it.
+// d.m, when present, is the cheapest price found at another shop:
+//   { price, shop, title, url }
 function rate(d, today) {
-  const good = [], bad = [], notes = [];
+  const why = [];
+  let score = null;            // 0 to 10; null means not enough to go on
   const h = d.h || { days: 1, min: d.price };
+  const m = d.m && d.m.price > 0 ? d.m : null;
 
+  if (m) {
+    const diff = (m.price - d.price) / m.price;      // positive = cheaper here
+    const pct = Math.round(Math.abs(diff) * 100);
+    if (diff >= 0.30) score = 9.5;
+    else if (diff >= 0.20) score = 8.5;
+    else if (diff >= 0.10) score = 7.5;
+    else if (diff >= 0.03) score = 6;
+    else if (diff >= -0.03) score = 4.5;
+    else score = 2;
+    if (diff >= 0.03) why.push(`${pct}% cheaper than ${m.shop} (${rand(m.price)})`);
+    else if (diff >= -0.03) why.push(`About the same as ${m.shop} (${rand(m.price)})`);
+    else why.push(`${m.shop} has it for ${rand(m.price)}, which is ${pct}% less`);
+  }
+
+  // Price history on this site
   if (h.days >= 2 && h.min < d.price) {
-    bad.push(`Was ${rand(h.min)} here on ${niceDate(h.minDate)}`);
+    score = score == null ? 3.5 : score - 2;
+    why.push(`Was ${rand(h.min)} here on ${niceDate(h.minDate)}`);
   } else if (h.prev != null && d.price < h.prev) {
-    good.push(`Down from ${rand(h.prev)} on ${niceDate(h.prevDate)}`);
+    score = score == null ? 7 : score + 1;
+    why.push(`Down from ${rand(h.prev)} on ${niceDate(h.prevDate)}`);
   } else if (h.days >= 7) {
-    good.push(`Lowest price in ${h.days} days of tracking`);
+    score = score == null ? 6 : score + 0.5;
+    why.push(`Lowest price in ${h.days} days of tracking`);
   } else if (h.days >= 2) {
-    notes.push(`Same price for the ${h.days} days tracked so far`);
+    why.push(`Same price for the ${h.days} days tracked so far`);
   } else {
-    notes.push('First day on the tracker, no price history yet');
+    why.push('First day on the tracker, no price history yet');
   }
 
   for (const o of d.options || []) {
     if (!o.soldOut && o.h && o.h.days >= 2 && o.h.min < o.price) {
-      bad.push(`${shortLabel(o.label)} was ${rand(o.h.min)} on ${niceDate(o.h.minDate)}`);
+      score = score == null ? 3.5 : score - 1;
+      why.push(`${shortLabel(o.label)} was ${rand(o.h.min)} on ${niceDate(o.h.minDate)}`);
     }
   }
 
+  // Signs the "deal" is mostly presentation
   if (d.listed) {
     const age = daysBetween(d.listed, today);
-    if (age >= 14) bad.push(`Listed since ${niceDate(d.listed)}, so not a one-day deal`);
-    else if (age >= 3) notes.push(`Listed since ${niceDate(d.listed)}`);
+    if (age >= 14) {
+      score = score == null ? 4 : score - 1;
+      why.push(`Listed since ${niceDate(d.listed)}, so not a one-day deal`);
+    } else if (age >= 3) {
+      why.push(`Listed since ${niceDate(d.listed)}`);
+    }
+  }
+  if (!d.retail) {
+    why.push('No "was" price given');
+  } else if (d.saving >= 60 && !m) {
+    score = score == null ? 4 : score - 0.5;
+    why.push(`Claims ${d.saving}% off, and a "was" price that high is probably inflated`);
   }
 
-  if (!d.retail) notes.push('No "was" price given');
-  else if (d.saving >= 60) bad.push(`Claims ${d.saving}% off; a "was" price that high is probably inflated`);
+  if (score == null) return { grade: 'u', score: null, why };
 
-  const level = bad.length ? 'warn' : good.length ? 'good' : 'flat';
-  const label = { good: 'Good signs', warn: 'Be careful', flat: 'Too early to tell' }[level];
-  const score = good.length * 2 - bad.length * 2;
-  return { level, label, score, reasons: [...bad, ...good, ...notes] };
+  // Without a price from another shop, nothing earns an A.
+  if (!m) score = Math.min(score, 8);
+  score = Math.max(0, Math.min(10, score));
+  const grade = score >= 8.5 ? 'a' : score >= 7 ? 'b' : score >= 5 ? 'c' : score >= 3.5 ? 'd' : 'e';
+  return { grade, score, why };
 }
 
 function el(tag, cls, text) {
@@ -178,61 +258,78 @@ function el(tag, cls, text) {
   return n;
 }
 
-function card(d) {
-  const c = el('article', 'card' + (d.soldOut ? ' sold' : ''));
+function dealRow(d) {
+  const row = el('article', 'deal' + (d.soldOut ? ' sold' : ''));
 
-  const top = el('div', 'top');
-  if (d.image) {
-    const img = el('img', 'thumb');
-    img.loading = 'lazy';
-    img.alt = '';
-    img.referrerPolicy = 'no-referrer';
-    img.src = d.image + '?auto=compress,format&w=160&h=160&fit=fill&bg=fff';
-    img.onerror = () => img.remove();
-    top.appendChild(img);
-  }
-  const info = el('div', 'info');
-  info.appendChild(el('div', 'brand', d.brand));
+  const g = el('div', 'grade g-' + d.r.grade);
+  g.setAttribute('aria-label', 'Rating: ' + GRADES[d.r.grade]);
+  g.appendChild(el('span', 'letter', d.r.grade === 'u' ? '?' : d.r.grade.toUpperCase()));
+  g.appendChild(el('span', 'word', GRADES[d.r.grade]));
+  row.appendChild(g);
+
+  const body = el('div', 'body');
+
+  const head = el('div', 'head');
+  const text = el('div', 'text');
+  text.appendChild(el('div', 'brand', d.brand));
   const name = el('div', 'name');
   const a = el('a', null, d.name);
   a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   name.appendChild(a);
-  info.appendChild(name);
-  top.appendChild(info);
-  c.appendChild(top);
+  text.appendChild(name);
+  head.appendChild(text);
+  if (d.image) {
+    const img = el('img', 'thumb');
+    img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.src = d.image + '?auto=compress,format&w=160&h=160&fit=fill&bg=fff';
+    img.onerror = () => img.remove();
+    head.appendChild(img);
+  }
+  body.appendChild(head);
 
-  const price = el('div', 'price');
   const many = (d.options || []).length > 0;
+  const price = el('div', 'price');
   price.appendChild(el('span', 'now', (many ? 'From ' : '') + rand(d.price)));
   if (d.retail > d.price) {
     price.appendChild(el('span', 'was', rand(d.retail)));
     if (d.saving) price.appendChild(el('span', 'off', `${d.saving}% off claimed`));
   }
-  c.appendChild(price);
+  body.appendChild(price);
 
-  c.appendChild(el('span', 'verdict ' + d.r.level, d.r.label));
-  const ul = el('ul', 'reasons');
-  d.r.reasons.forEach(t => ul.appendChild(el('li', null, t)));
-  c.appendChild(ul);
+  if (d.m && d.m.price > 0) {
+    const mk = el('div', 'market');
+    mk.appendChild(document.createTextNode(`${rand(d.m.price)} at `));
+    if (d.m.url) {
+      const link = el('a', null, d.m.shop);
+      link.href = d.m.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      if (d.m.title) link.title = d.m.title;
+      mk.appendChild(link);
+    } else {
+      mk.appendChild(document.createTextNode(d.m.shop));
+    }
+    body.appendChild(mk);
+  }
+
+  const ul = el('ul', 'why');
+  d.r.why.forEach(t => ul.appendChild(el('li', null, t)));
+  body.appendChild(ul);
 
   if (many) {
     const box = el('div', 'options');
     d.options.forEach(o => {
-      const row = el('div', 'opt' + (o.soldOut ? ' sold' : ''));
-      row.appendChild(el('span', null, shortLabel(o.label) + (o.soldOut ? ' (sold out)' : '')));
-      row.appendChild(el('span', 'p', rand(o.price)));
-      box.appendChild(row);
+      const line = el('div', 'opt' + (o.soldOut ? ' sold' : ''));
+      line.appendChild(el('span', null, shortLabel(o.label) + (o.soldOut ? ' (sold out)' : '')));
+      line.appendChild(el('span', 'p', rand(o.price)));
+      box.appendChild(line);
     });
-    c.appendChild(box);
+    body.appendChild(box);
   }
 
-  const tags = el('div', 'tags');
-  if (d.section) tags.appendChild(el('span', 'tag', d.section));
-  if (d.category) tags.appendChild(el('span', 'tag', d.category));
-  if (d.soldOut) tags.appendChild(el('span', 'tag', 'sold out'));
-  if (d.bestSeller) tags.appendChild(el('span', 'tag', 'best seller'));
-  c.appendChild(tags);
-  return c;
+  const meta = [d.section, d.category, d.soldOut ? 'sold out' : '', d.bestSeller ? 'best seller' : ''].filter(Boolean);
+  body.appendChild(el('div', 'meta', meta.join(', ')));
+
+  row.appendChild(body);
+  return row;
 }
 
 function fill(select, values) {
@@ -243,20 +340,44 @@ function fill(select, values) {
   });
 }
 
+function buildTally() {
+  const counts = {};
+  data.deals.forEach(d => counts[d.r.grade] = (counts[d.r.grade] || 0) + 1);
+  const tally = $('tally');
+  tally.replaceChildren();
+  ['a', 'b', 'c', 'd', 'e', 'u'].forEach(gr => {
+    const b = el('button', 'g-' + gr);
+    b.type = 'button';
+    b.dataset.grade = gr;
+    b.setAttribute('aria-pressed', 'true');
+    b.setAttribute('aria-label', `${GRADES[gr]}: ${counts[gr] || 0} deals`);
+    b.appendChild(el('span', 'letter', gr === 'u' ? '?' : gr.toUpperCase()));
+    b.appendChild(el('span', 'n', String(counts[gr] || 0)));
+    b.addEventListener('click', () => {
+      gradeFilter = gradeFilter === gr ? '' : gr;
+      tally.querySelectorAll('button').forEach(x =>
+        x.setAttribute('aria-pressed', String(!gradeFilter || x.dataset.grade === gradeFilter)));
+      render();
+    });
+    tally.appendChild(b);
+  });
+  $('tallyNote').textContent = 'Tap a rating to show only those deals. Tap it again to show everything.';
+}
+
 function render() {
   const q = $('q').value.trim().toLowerCase();
   const section = $('section').value, category = $('category').value;
-  const verdict = $('verdict').value, hideSold = $('hideSold').checked;
+  const hideSold = $('hideSold').checked;
 
-  let list = data.deals.filter(d =>
+  const list = data.deals.filter(d =>
     (!q || (d.brand + ' ' + d.name).toLowerCase().includes(q)) &&
     (!section || d.section === section) &&
     (!category || d.category === category) &&
-    (!verdict || d.r.level === verdict) &&
+    (!gradeFilter || d.r.grade === gradeFilter) &&
     (!hideSold || !d.soldOut));
 
   const sorters = {
-    rating: (a, b) => b.r.score - a.r.score || (b.saving || 0) - (a.saving || 0),
+    rating: (a, b) => ORDER[b.r.grade] - ORDER[a.r.grade] || (b.r.score || 0) - (a.r.score || 0) || (b.saving || 0) - (a.saving || 0),
     saving: (a, b) => (b.saving || 0) - (a.saving || 0),
     low: (a, b) => a.price - b.price,
     high: (a, b) => b.price - a.price,
@@ -264,10 +385,10 @@ function render() {
   };
   list.sort(sorters[$('sort').value]);
 
-  const grid = $('grid');
-  grid.replaceChildren(...list.map(card));
-  $('count').textContent = `${list.length} of ${data.deals.length} deals`;
-  if (!list.length) grid.appendChild(el('div', 'empty', 'No deals match those filters.'));
+  const box = $('list');
+  box.replaceChildren(...list.map(dealRow));
+  $('count').textContent = `Showing ${list.length} of ${data.deals.length} deals`;
+  if (!list.length) box.appendChild(el('div', 'empty', 'No deals match. Clear the search or pick another rating.'));
 }
 
 async function start() {
@@ -276,7 +397,7 @@ async function start() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     data = await res.json();
   } catch (e) {
-    $('status').textContent = 'No deal data yet. The daily job has not produced a file to show.';
+    $('status').textContent = 'No deal data yet. Run the "Daily deals" job in the repository\'s Actions tab to create it.';
     return;
   }
 
@@ -288,10 +409,15 @@ async function start() {
   const tracked = daysBetween(data.trackingSince, data.date) + 1;
   const when = new Date(data.generated).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
   $('status').textContent =
-    `Updated ${when}. Tracking prices for ${tracked} day${tracked === 1 ? '' : 's'} (since ${niceDate(data.trackingSince)}).`;
+    `Updated ${when}. Tracking prices for ${tracked} day${tracked === 1 ? '' : 's'}, since ${niceDate(data.trackingSince)}.`;
 
-  ['q', 'section', 'category', 'verdict', 'sort', 'hideSold'].forEach(id =>
-    $(id).addEventListener('input', render));
+  const hasMarket = data.deals.some(d => d.m);
+  $('howIntro').textContent = hasMarket
+    ? 'Each deal is compared with the cheapest price found at other shops, where a match exists, and with its own price history on this tracker.'
+    : 'For now the rating only uses this tracker\'s own price history. Prices from other shops are not included yet, so most deals can\'t be rated.';
+
+  buildTally();
+  ['q', 'section', 'category', 'sort', 'hideSold'].forEach(id => $(id).addEventListener('input', render));
   render();
 }
 
