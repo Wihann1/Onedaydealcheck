@@ -162,7 +162,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const rand = n => 'R' + Number(n).toLocaleString('en-ZA', { maximumFractionDigits: 2 }).replace(/[, ]/g, ' ');
+const rand = n => 'R' + String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const dayMs = 86400000;
 const toDate = s => new Date(s + 'T00:00:00Z');
 const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / dayMs);
