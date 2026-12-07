@@ -1,0 +1,5 @@
+# One page per line:  Label | address
+# The label is what the page shows in its "Section" filter.
+# Add the Extra Time and Clearance addresses here once you have them, e.g.
+#   Extra Time | https://www.onedayonly.co.za/...
+Today | https://www.onedayonly.co.za/

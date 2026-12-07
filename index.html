@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Deal Check</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --ink: #1c1b19; --muted: #6d6a63; --line: #e3e0d8;
+    --good: #18794e; --good-bg: #e2f4ea; --warn: #9a5b00; --warn-bg: #fdefd3;
+    --flat: #55524c; --flat-bg: #eceae4; --accent: #1f5fbf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --card: #1f1f1d; --ink: #f0eee9; --muted: #a09c93; --line: #33322f;
+      --good: #6fd3a0; --good-bg: #173426; --warn: #f0b860; --warn-bg: #3b2c10;
+      --flat: #c2beb5; --flat-bg: #2c2b28; --accent: #8ab4f8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 16px 6px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  #status { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+  .controls { position: sticky; top: 0; z-index: 5; background: var(--bg);
+              border-bottom: 1px solid var(--line); }
+  .controls-inner { max-width: 1200px; margin: 0 auto; padding: 10px 16px;
+                    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type=search], select {
+    font: inherit; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px; }
+  input[type=search] { flex: 1 1 220px; min-width: 0; }
+  select { flex: 1 1 130px; min-width: 0; max-width: 100%; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px;
+                color: var(--muted); min-height: 40px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 14px 16px 40px; }
+  #count { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .card.sold { opacity: 0.6; }
+  .top { display: flex; gap: 12px; min-width: 0; }
+  .thumb { flex: 0 0 76px; width: 76px; height: 76px; border-radius: 8px; object-fit: cover;
+           background: var(--flat-bg); }
+  .info { min-width: 0; flex: 1; }
+  .brand { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .name a { color: inherit; text-decoration: none; }
+  .name a:hover { text-decoration: underline; }
+  .price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .now { font-size: 20px; font-weight: 700; }
+  .was { color: var(--muted); text-decoration: line-through; font-size: 13px; }
+  .off { color: var(--muted); font-size: 13px; }
+  .verdict { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px;
+             border-radius: 999px; align-self: flex-start; }
+  .verdict.good { color: var(--good); background: var(--good-bg); }
+  .verdict.warn { color: var(--warn); background: var(--warn-bg); }
+  .verdict.flat { color: var(--flat); background: var(--flat-bg); }
+  ul.reasons { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  ul.reasons li { overflow-wrap: anywhere; }
+  .options { border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
+  .opt { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+  .opt span:first-child { overflow-wrap: anywhere; min-width: 0; }
+  .opt .p { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .opt.sold { color: var(--muted); text-decoration: line-through; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+  .tag { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+  details.how { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  details.how summary { cursor: pointer; color: var(--accent); }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Deal Check</h1>
+  <p id="status">Loading today's deals…</p>
+</header>
+
+<div class="controls">
+  <div class="controls-inner">
+    <input type="search" id="q" placeholder="Search brand or product" aria-label="Search">
+    <select id="section" aria-label="Section"><option value="">All sections</option></select>
+    <select id="category" aria-label="Category"><option value="">All categories</option></select>
+    <select id="verdict" aria-label="Rating">
+      <option value="">All ratings</option>
+      <option value="good">Good signs</option>
+      <option value="flat">Too early to tell</option>
+      <option value="warn">Be careful</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="rating">Best rated first</option>
+      <option value="saving">Biggest claimed saving</option>
+      <option value="low">Price: low to high</option>
+      <option value="high">Price: high to low</option>
+      <option value="new">Newest listing</option>
+    </select>
+    <label class="check"><input type="checkbox" id="hideSold" checked> Hide sold out</label>
+  </div>
+</div>
+
+<main>
+  <details class="how">
+    <summary>How the rating works</summary>
+    <p>The rating only uses what this tracker has seen itself. It does not compare against other shops.</p>
+    <ul>
+      <li><b>Good signs</b>: the price dropped since we last saw it, or it is the lowest in at least a week of tracking.</li>
+      <li><b>Be careful</b>: it was cheaper here before, it has been listed for weeks (so it is not a one-day deal),
+          or the claimed saving is so large that the "was" price is probably inflated.</li>
+      <li><b>Too early to tell</b>: not enough history yet. Ratings improve the longer the tracker runs.</li>
+    </ul>
+  </details>
+  <p id="count"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  Unofficial personal price tracker. Prices and images come from onedayonly.co.za and can be out of date;
+  always check the price on their site before buying.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const rand = n => 'R' + Number(n).toLocaleString('en-ZA', { maximumFractionDigits: 2 }).replace(/,/g, ' ');
+const dayMs = 86400000;
+const toDate = s => new Date(s + 'T00:00:00Z');
+const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / dayMs);
+const niceDate = s => toDate(s).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortLabel = s => s.replace(/\s*\(R[\d\s,.]+\)\s*$/, '');
+
+let data = null;
+
+// Turns a deal's history into a verdict plus plain-language reasons.
+function rate(d, today) {
+  const good = [], bad = [], notes = [];
+  const h = d.h || { days: 1, min: d.price };
+
+  if (h.days >= 2 && h.min < d.price) {
+    bad.push(`Was ${rand(h.min)} here on ${niceDate(h.minDate)}`);
+  } else if (h.prev != null && d.price < h.prev) {
+    good.push(`Down from ${rand(h.prev)} on ${niceDate(h.prevDate)}`);
+  } else if (h.days >= 7) {
+    good.push(`Lowest price in ${h.days} days of tracking`);
+  } else if (h.days >= 2) {
+    notes.push(`Same price for the ${h.days} days tracked so far`);
+  } else {
+    notes.push('First day on the tracker, no price history yet');
+  }
+
+  for (const o of d.options || []) {
+    if (!o.soldOut && o.h && o.h.days >= 2 && o.h.min < o.price) {
+      bad.push(`${shortLabel(o.label)} was ${rand(o.h.min)} on ${niceDate(o.h.minDate)}`);
+    }
+  }
+
+  if (d.listed) {
+    const age = daysBetween(d.listed, today);
+    if (age >= 14) bad.push(`Listed since ${niceDate(d.listed)}, so not a one-day deal`);
+    else if (age >= 3) notes.push(`Listed since ${niceDate(d.listed)}`);
+  }
+
+  if (!d.retail) notes.push('No "was" price given');
+  else if (d.saving >= 60) bad.push(`Claims ${d.saving}% off; a "was" price that high is probably inflated`);
+
+  const level = bad.length ? 'warn' : good.length ? 'good' : 'flat';
+  const label = { good: 'Good signs', warn: 'Be careful', flat: 'Too early to tell' }[level];
+  const score = good.length * 2 - bad.length * 2;
+  return { level, label, score, reasons: [...bad, ...good, ...notes] };
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function card(d) {
+  const c = el('article', 'card' + (d.soldOut ? ' sold' : ''));
+
+  const top = el('div', 'top');
+  if (d.image) {
+    const img = el('img', 'thumb');
+    img.loading = 'lazy';
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = d.image + '?auto=compress,format&w=160&h=160&fit=fill&bg=fff';
+    img.onerror = () => img.remove();
+    top.appendChild(img);
+  }
+  const info = el('div', 'info');
+  info.appendChild(el('div', 'brand', d.brand));
+  const name = el('div', 'name');
+  const a = el('a', null, d.name);
+  a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  name.appendChild(a);
+  info.appendChild(name);
+  top.appendChild(info);
+  c.appendChild(top);
+
+  const price = el('div', 'price');
+  const many = (d.options || []).length > 0;
+  price.appendChild(el('span', 'now', (many ? 'From ' : '') + rand(d.price)));
+  if (d.retail > d.price) {
+    price.appendChild(el('span', 'was', rand(d.retail)));
+    if (d.saving) price.appendChild(el('span', 'off', `${d.saving}% off claimed`));
+  }
+  c.appendChild(price);
+
+  c.appendChild(el('span', 'verdict ' + d.r.level, d.r.label));
+  const ul = el('ul', 'reasons');
+  d.r.reasons.forEach(t => ul.appendChild(el('li', null, t)));
+  c.appendChild(ul);
+
+  if (many) {
+    const box = el('div', 'options');
+    d.options.forEach(o => {
+      const row = el('div', 'opt' + (o.soldOut ? ' sold' : ''));
+      row.appendChild(el('span', null, shortLabel(o.label) + (o.soldOut ? ' (sold out)' : '')));
+      row.appendChild(el('span', 'p', rand(o.price)));
+      box.appendChild(row);
+    });
+    c.appendChild(box);
+  }
+
+  const tags = el('div', 'tags');
+  if (d.section) tags.appendChild(el('span', 'tag', d.section));
+  if (d.category) tags.appendChild(el('span', 'tag', d.category));
+  if (d.soldOut) tags.appendChild(el('span', 'tag', 'sold out'));
+  if (d.bestSeller) tags.appendChild(el('span', 'tag', 'best seller'));
+  c.appendChild(tags);
+  return c;
+}
+
+function fill(select, values) {
+  [...new Set(values.filter(Boolean))].sort().forEach(v => {
+    const o = el('option', null, v);
+    o.value = v;
+    select.appendChild(o);
+  });
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const section = $('section').value, category = $('category').value;
+  const verdict = $('verdict').value, hideSold = $('hideSold').checked;
+
+  let list = data.deals.filter(d =>
+    (!q || (d.brand + ' ' + d.name).toLowerCase().includes(q)) &&
+    (!section || d.section === section) &&
+    (!category || d.category === category) &&
+    (!verdict || d.r.level === verdict) &&
+    (!hideSold || !d.soldOut));
+
+  const sorters = {
+    rating: (a, b) => b.r.score - a.r.score || (b.saving || 0) - (a.saving || 0),
+    saving: (a, b) => (b.saving || 0) - (a.saving || 0),
+    low: (a, b) => a.price - b.price,
+    high: (a, b) => b.price - a.price,
+    new: (a, b) => (b.listed || '').localeCompare(a.listed || '')
+  };
+  list.sort(sorters[$('sort').value]);
+
+  const grid = $('grid');
+  grid.replaceChildren(...list.map(card));
+  $('count').textContent = `${list.length} of ${data.deals.length} deals`;
+  if (!list.length) grid.appendChild(el('div', 'empty', 'No deals match those filters.'));
+}
+
+async function start() {
+  try {
+    const res = await fetch('data/latest.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch (e) {
+    $('status').textContent = 'No deal data yet. The daily job has not produced a file to show.';
+    return;
+  }
+
+  data.deals.forEach(d => d.r = rate(d, data.date));
+  fill($('section'), data.deals.map(d => d.section));
+  fill($('category'), data.deals.map(d => d.category));
+  if (new Set(data.deals.map(d => d.section)).size < 2) $('section').hidden = true;
+
+  const tracked = daysBetween(data.trackingSince, data.date) + 1;
+  const when = new Date(data.generated).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
+  $('status').textContent =
+    `Updated ${when}. Tracking prices for ${tracked} day${tracked === 1 ? '' : 's'} (since ${niceDate(data.trackingSince)}).`;
+
+  ['q', 'section', 'category', 'verdict', 'sort', 'hideSold'].forEach(id =>
+    $(id).addEventListener('input', render));
+  render();
+}
+
+start();
+</script>
+</body>
+</html>
