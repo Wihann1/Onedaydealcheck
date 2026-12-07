@@ -130,7 +130,6 @@
       <option value="saving">Biggest claimed saving</option>
       <option value="low">Price: low to high</option>
       <option value="high">Price: high to low</option>
-      <option value="new">Newest listing</option>
     </select>
     <label class="check"><input type="checkbox" id="hideSold" checked> Hide sold out</label>
   </div>
@@ -143,11 +142,11 @@
       <p id="howIntro"></p>
       <table>
         <tr><td>A</td><td>Real bargain: clearly cheaper than other shops.</td></tr>
-        <tr><td>B</td><td>Good price: cheaper than other shops, or the price here just dropped.</td></tr>
-        <tr><td>C</td><td>Fair: about the same as elsewhere, or the lowest we have tracked here.</td></tr>
-        <tr><td>D</td><td>Doubtful: it was cheaper here before, it has been listed for weeks, or the "was" price looks inflated.</td></tr>
+        <tr><td>B</td><td>Good price: cheaper than other shops, or cheaper than the last time it was on sale here.</td></tr>
+        <tr><td>C</td><td>Fair: about the same as elsewhere, or it has come back several times and was never cheaper.</td></tr>
+        <tr><td>D</td><td>Doubtful: it was cheaper here on an earlier day, or the "was" price looks inflated.</td></tr>
         <tr><td>E</td><td>Skip it: other shops sell it for less.</td></tr>
-        <tr><td>?</td><td>Can't tell yet: no other-shop price and not enough price history.</td></tr>
+        <tr><td>?</td><td>Can't tell yet: no other-shop price, and the tracker has not seen this product before.</td></tr>
       </table>
       <p>Without a price from another shop, a deal can't score higher than B.</p>
     </details>
@@ -202,20 +201,21 @@ function rate(d, today) {
     else why.push(`${m.shop} has it for ${rand(m.price)}, which is ${pct}% less`);
   }
 
-  // Price history on this site
+  // What this product cost on earlier days it was on sale here.
+  // h.days counts the days we have seen it, today included.
   if (h.days >= 2 && h.min < d.price) {
     score = score == null ? 3.5 : score - 2;
     why.push(`Was ${rand(h.min)} here on ${niceDate(h.minDate)}`);
   } else if (h.prev != null && d.price < h.prev) {
     score = score == null ? 7 : score + 1;
-    why.push(`Down from ${rand(h.prev)} on ${niceDate(h.prevDate)}`);
-  } else if (h.days >= 7) {
+    why.push(`Cheaper than last time: ${rand(h.prev)} on ${niceDate(h.prevDate)}`);
+  } else if (h.days >= 3) {
     score = score == null ? 6 : score + 0.5;
-    why.push(`Lowest price in ${h.days} days of tracking`);
-  } else if (h.days >= 2) {
-    why.push(`Same price for the ${h.days} days tracked so far`);
+    why.push(`Seen on ${h.days} days, never cheaper than today`);
+  } else if (h.days === 2) {
+    why.push(`Same price as last time, on ${niceDate(h.prevDate)}`);
   } else {
-    why.push('First day on the tracker, no price history yet');
+    why.push('First time the tracker has seen this product');
   }
 
   for (const o of d.options || []) {
@@ -225,16 +225,11 @@ function rate(d, today) {
     }
   }
 
-  // Signs the "deal" is mostly presentation
-  if (d.listed) {
-    const age = daysBetween(d.listed, today);
-    if (age >= 14) {
-      score = score == null ? 4 : score - 1;
-      why.push(`Listed since ${niceDate(d.listed)}, so not a one-day deal`);
-    } else if (age >= 3) {
-      why.push(`Listed since ${niceDate(d.listed)}`);
-    }
+  // Deals normally last one day. Say so when this one runs longer.
+  if (d.activeFrom && d.activeTo && d.activeTo > d.activeFrom) {
+    why.push(`Runs ${niceDate(d.activeFrom)} to ${niceDate(d.activeTo)}`);
   }
+
   if (!d.retail) {
     why.push('No "was" price given');
   } else if (d.saving >= 60 && !m) {
@@ -380,8 +375,7 @@ function render() {
     rating: (a, b) => ORDER[b.r.grade] - ORDER[a.r.grade] || (b.r.score || 0) - (a.r.score || 0) || (b.saving || 0) - (a.saving || 0),
     saving: (a, b) => (b.saving || 0) - (a.saving || 0),
     low: (a, b) => a.price - b.price,
-    high: (a, b) => b.price - a.price,
-    new: (a, b) => (b.listed || '').localeCompare(a.listed || '')
+    high: (a, b) => b.price - a.price
   };
   list.sort(sorters[$('sort').value]);
 
@@ -409,12 +403,12 @@ async function start() {
   const tracked = daysBetween(data.trackingSince, data.date) + 1;
   const when = new Date(data.generated).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
   $('status').textContent =
-    `Updated ${when}. Tracking prices for ${tracked} day${tracked === 1 ? '' : 's'}, since ${niceDate(data.trackingSince)}.`;
+    `Updated ${when}. Tracking since ${niceDate(data.trackingSince)} (${tracked} day${tracked === 1 ? '' : 's'}).`;
 
   const hasMarket = data.deals.some(d => d.m);
   $('howIntro').textContent = hasMarket
-    ? 'Each deal is compared with the cheapest price found at other shops, where a match exists, and with its own price history on this tracker.'
-    : 'For now the rating only uses this tracker\'s own price history. Prices from other shops are not included yet, so most deals can\'t be rated.';
+    ? 'Each deal is compared with the cheapest price found at other shops, where a match exists, and with what it cost on earlier days it was on sale here.'
+    : 'The deals change every day, so the tracker can only compare a product with its own past once it comes back on sale. Prices from other shops are not included yet, so most deals can\'t be rated.';
 
   buildTally();
   ['q', 'section', 'category', 'sort', 'hideSold'].forEach(id => $(id).addEventListener('input', render));

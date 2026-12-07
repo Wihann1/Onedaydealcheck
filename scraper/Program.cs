@@ -235,12 +235,10 @@ void AddProduct(JsonElement p, string section)
         if (imageUrl != "") deal.Image = imageUrl;
     }
 
-    // The slug ends with the date the deal was first listed, e.g. ...-20261204
-    var listed = Regex.Match(slug, @"-(20\d{2})(\d{2})(\d{2})(?:-|$)");
-    if (listed.Success)
-    {
-        deal.Listed = $"{listed.Groups[1].Value}-{listed.Groups[2].Value}-{listed.Groups[3].Value}";
-    }
+    // Each deal says which day(s) it is live for, e.g. "2026-12-07 00:00:00".
+    // (The date at the end of the slug is when the listing was prepared, not when it went live.)
+    deal.ActiveFrom = DatePart(Str(p, "activeFromDate"));
+    deal.ActiveTo = DatePart(Str(p, "activeToDate"));
 
     var seenOptions = new HashSet<string>();
     if (p.TryGetProperty("customizableOptions", out var opts) &&
@@ -339,6 +337,10 @@ static string Str(JsonElement el, string name)
     };
 }
 
+// "2026-12-07 00:00:00" -> "2026-12-07"; anything else -> null.
+static string? DatePart(string value) =>
+    Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}") ? value[..10] : null;
+
 static string Num(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
 static string Csv(string value) =>
@@ -371,7 +373,8 @@ class Deal
     public int? Saving { get; set; }
     public bool SoldOut { get; set; }
     public bool BestSeller { get; set; }
-    public string? Listed { get; set; }
+    public string? ActiveFrom { get; set; }   // first day the deal is live
+    public string? ActiveTo { get; set; }     // last day the deal is live
     public string? Image { get; set; }
     public string Url { get; set; } = "";
     public List<Option> Options { get; set; } = new();
