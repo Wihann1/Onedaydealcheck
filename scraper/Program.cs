@@ -71,7 +71,6 @@ foreach (var line in File.ReadAllLines(pagesFile))
         using var doc = JsonDocument.Parse(match.Groups[1].Value);
         var pageProps = doc.RootElement.GetProperty("props").GetProperty("pageProps");
         Walk(pageProps, label);
-        if (label == "Today") FindLinks(doc.RootElement, "$"); // TEMP-DIAG
         if (!pageNames.Contains(label)) pageNames.Add(label);
         Console.WriteLine($"[{label}] {deals.Count - before} deals");
     }
@@ -191,27 +190,6 @@ async Task<string> Load(string address)
     }
     // Decode as UTF-8 explicitly so accented names (Café, Vilafonté) survive.
     return Encoding.UTF8.GetString(await http.GetByteArrayAsync(address));
-}
-
-// TEMP-DIAG: print short strings that look like the Extra Time / Clearance links.
-void FindLinks(JsonElement el, string path)
-{
-    if (path.Contains(".items[") && path.Contains("props.pageProps.homePage")) return;
-    switch (el.ValueKind)
-    {
-        case JsonValueKind.Object:
-            foreach (var p in el.EnumerateObject()) FindLinks(p.Value, path + "." + p.Name);
-            break;
-        case JsonValueKind.Array:
-            var i = 0;
-            foreach (var c in el.EnumerateArray()) FindLinks(c, $"{path}[{i++}]");
-            break;
-        case JsonValueKind.String:
-            var v = el.GetString() ?? "";
-            if (v.Length < 200 && Regex.IsMatch(v, "extra|clearance|essential", RegexOptions.IgnoreCase))
-                Console.WriteLine($"DIAG {path} = {v}");
-            break;
-    }
 }
 
 // Deals sit at different depths depending on the section type (hero, grids,

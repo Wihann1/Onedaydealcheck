@@ -1,7 +1,6 @@
 # One page per line:  Label | address
 # The label becomes a tab on the page. A deal that appears on more than one
 # page is filed under the first one listed, so the specific pages go first.
-Extra Time | https://www.onedayonly.co.za/category/extra-time-deals
-Extra Time | https://www.onedayonly.co.za/extra-time-deals
+Extra Time | https://www.onedayonly.co.za/shops/extra-time-deals
 Clearance | https://www.onedayonly.co.za/clearance-sale
 Today | https://www.onedayonly.co.za/
