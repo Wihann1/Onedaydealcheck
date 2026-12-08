@@ -35,6 +35,17 @@
   h1 { margin: 0; font: 800 44px/1 var(--display); letter-spacing: 0.01em; }
   #status { margin: 6px 0 0; color: var(--soft); font-size: 14px; }
 
+  /* Section tabs: Today, Extra Time, Clearance */
+  .tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 2px solid var(--rule); }
+  .tabs button {
+    font: 700 22px/1 var(--display); letter-spacing: 0.01em; color: var(--soft); background: none;
+    border: 0; border-bottom: 4px solid transparent; margin-bottom: -2px; padding: 10px 12px 9px;
+    cursor: pointer; flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+  @media (max-width: 480px) { .tabs button { font-size: 19px; padding-left: 4px; padding-right: 4px; } }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .tabs .n { display: block; font: 500 13px/1.2 var(--body); letter-spacing: 0; margin-top: 3px; }
+  @media (min-width: 760px) { .tabs button { flex: 0 0 auto; padding-left: 22px; padding-right: 22px; } }
+
   /* Grade tally: doubles as the rating filter */
   .tally { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 16px; }
   .tally button {
@@ -115,6 +126,7 @@
   <header>
     <h1>Deal Check</h1>
     <p id="status">Loading today's deals…</p>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Deal sections"></div>
     <div class="tally" id="tally" role="group" aria-label="Filter by rating"></div>
     <p class="tally-note" id="tallyNote"></p>
   </header>
@@ -123,7 +135,6 @@
 <div class="controls">
   <div class="wrap">
     <input type="search" id="q" placeholder="Search brand or product" aria-label="Search">
-    <select id="section" aria-label="Section"><option value="">All sections</option></select>
     <select id="category" aria-label="Category"><option value="">All categories</option></select>
     <select id="sort" aria-label="Sort">
       <option value="rating">Best rating first</option>
@@ -177,6 +188,8 @@ const ORDER = { a: 6, b: 5, c: 4, u: 3, d: 2, e: 1 };
 
 let data = null;
 let gradeFilter = '';
+let section = '';
+const inSection = d => !section || d.section === section;
 
 // Works out a grade (A to E, or unknown) and the reasons behind it.
 // d.m, when present, is the cheapest price found at another shop:
@@ -326,7 +339,7 @@ function dealRow(d) {
     body.appendChild(box);
   }
 
-  const meta = [d.section, d.category, d.soldOut ? 'sold out' : '', d.bestSeller ? 'best seller' : ''].filter(Boolean);
+  const meta = [d.category, d.soldOut ? 'sold out' : '', d.bestSeller ? 'best seller' : ''].filter(Boolean);
   body.appendChild(el('div', 'meta', meta.join(', ')));
 
   row.appendChild(body);
@@ -341,16 +354,43 @@ function fill(select, values) {
   });
 }
 
+function buildTabs() {
+  const order = ['Today', 'Extra Time', 'Clearance'];
+  const names = [...new Set(data.deals.map(d => d.section))]
+    .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  section = names.includes('Today') ? 'Today' : names[0] || '';
+  const tabs = $('tabs');
+  tabs.replaceChildren();
+  if (names.length < 2) { tabs.hidden = true; return; }
+  names.forEach(name => {
+    const b = el('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(name === section));
+    b.appendChild(document.createTextNode(name));
+    b.appendChild(el('span', 'n', `${data.deals.filter(d => d.section === name).length} deals`));
+    b.addEventListener('click', () => {
+      section = name;
+      gradeFilter = '';
+      tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+      buildTally();
+      render();
+      window.scrollTo({ top: 0 });
+    });
+    tabs.appendChild(b);
+  });
+}
+
 function buildTally() {
   const counts = {};
-  data.deals.forEach(d => counts[d.r.grade] = (counts[d.r.grade] || 0) + 1);
+  data.deals.filter(inSection).forEach(d => counts[d.r.grade] = (counts[d.r.grade] || 0) + 1);
   const tally = $('tally');
   tally.replaceChildren();
   ['a', 'b', 'c', 'd', 'e', 'u'].forEach(gr => {
     const b = el('button', 'g-' + gr);
     b.type = 'button';
     b.dataset.grade = gr;
-    b.setAttribute('aria-pressed', 'true');
+    b.setAttribute('aria-pressed', String(!gradeFilter || gradeFilter === gr));
     b.setAttribute('aria-label', `${GRADES[gr]}: ${counts[gr] || 0} deals`);
     b.appendChild(el('span', 'letter', gr === 'u' ? '?' : gr.toUpperCase()));
     b.appendChild(el('span', 'n', String(counts[gr] || 0)));
@@ -367,12 +407,12 @@ function buildTally() {
 
 function render() {
   const q = $('q').value.trim().toLowerCase();
-  const section = $('section').value, category = $('category').value;
+  const category = $('category').value;
   const hideSold = $('hideSold').checked;
 
   const list = data.deals.filter(d =>
     (!q || (d.brand + ' ' + d.name).toLowerCase().includes(q)) &&
-    (!section || d.section === section) &&
+    inSection(d) &&
     (!category || d.category === category) &&
     (!gradeFilter || d.r.grade === gradeFilter) &&
     (!hideSold || !d.soldOut));
@@ -387,7 +427,7 @@ function render() {
 
   const box = $('list');
   box.replaceChildren(...list.map(dealRow));
-  $('count').textContent = `Showing ${list.length} of ${data.deals.length} deals`;
+  $('count').textContent = `Showing ${list.length} of ${data.deals.filter(inSection).length} deals`;
   if (!list.length) box.appendChild(el('div', 'empty', 'No deals match. Clear the search or pick another rating.'));
 }
 
@@ -402,9 +442,7 @@ async function start() {
   }
 
   data.deals.forEach(d => d.r = rate(d, data.date));
-  fill($('section'), data.deals.map(d => d.section));
   fill($('category'), data.deals.map(d => d.category));
-  if (new Set(data.deals.map(d => d.section)).size < 2) $('section').hidden = true;
 
   const tracked = daysBetween(data.trackingSince, data.date) + 1;
   const when = new Date(data.generated).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
@@ -416,8 +454,9 @@ async function start() {
     ? 'Brand-name deals are checked against the cheapest price found at other South African shops. Deals are also compared with what they cost on earlier days they were on sale here.'
     : 'The deals change every day, so the tracker can only compare a product with its own past once it comes back on sale. Prices from other shops are not included yet, so most deals can\'t be rated.';
 
+  buildTabs();
   buildTally();
-  ['q', 'section', 'category', 'sort', 'hideSold'].forEach(id => $(id).addEventListener('input', render));
+  ['q', 'category', 'sort', 'hideSold'].forEach(id => $(id).addEventListener('input', render));
   render();
 }
 
