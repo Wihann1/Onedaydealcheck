@@ -71,7 +71,7 @@ foreach (var line in File.ReadAllLines(pagesFile))
         using var doc = JsonDocument.Parse(match.Groups[1].Value);
         var pageProps = doc.RootElement.GetProperty("props").GetProperty("pageProps");
         Walk(pageProps, label);
-        pageNames.Add(label);
+        if (!pageNames.Contains(label)) pageNames.Add(label);
         Console.WriteLine($"[{label}] {deals.Count - before} deals");
     }
     catch (Exception ex)
@@ -261,6 +261,14 @@ void AddProduct(JsonElement p, string section)
 
     // Each deal says which day(s) it is live for, e.g. "2026-12-07 00:00:00".
     // (The date at the end of the slug is when the listing was prepared, not when it went live.)
+    if (p.TryGetProperty("dealTypes", out var types) && types.ValueKind == JsonValueKind.Array)
+    {
+        deal.Types = types.EnumerateArray()
+            .Where(t => t.ValueKind == JsonValueKind.String)
+            .Select(t => t.GetString()!)
+            .ToList();
+    }
+
     deal.ActiveFrom = DatePart(Str(p, "activeFromDate"));
     deal.ActiveTo = DatePart(Str(p, "activeToDate"));
 
@@ -401,6 +409,7 @@ class Deal
     public int? Saving { get; set; }
     public bool SoldOut { get; set; }
     public bool BestSeller { get; set; }
+    public List<string>? Types { get; set; }  // OneDayOnly's own deal-type codes
     public string? ActiveFrom { get; set; }   // first day the deal is live
     public string? ActiveTo { get; set; }     // last day the deal is live
     public string? Image { get; set; }

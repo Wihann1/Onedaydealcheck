@@ -1,5 +1,7 @@
 # One page per line:  Label | address
-# The label is what the page shows in its "Section" filter.
-# Add the Extra Time and Clearance addresses here once you have them, e.g.
-#   Extra Time | https://www.onedayonly.co.za/...
+# The label becomes a tab on the page. A deal that appears on more than one
+# page is filed under the first one listed, so the specific pages go first.
+Extra Time | https://www.onedayonly.co.za/category/extra-time-deals
+Extra Time | https://www.onedayonly.co.za/extra-time-deals
+Clearance | https://www.onedayonly.co.za/clearance-sale
 Today | https://www.onedayonly.co.za/
