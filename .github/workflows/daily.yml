@@ -2,8 +2,11 @@ name: Daily deals
 
 on:
   schedule:
-    # 04:17 UTC = 06:17 in South Africa
-    - cron: '17 4 * * *'
+    # Deals change at midnight South African time (22:00 UTC).
+    # GitHub often starts scheduled jobs late, so run shortly after midnight
+    # and again before dawn as a backup. A second run on the same day is harmless.
+    - cron: '23 22 * * *'   # 00:23 in South Africa
+    - cron: '43 2 * * *'    # 04:43 in South Africa
   workflow_dispatch:
 
 permissions:
